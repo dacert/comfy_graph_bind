@@ -19,6 +19,8 @@ dev = [
     "pytest-qt>=4",
     "pytest-mock>=3",
     "ruff>=0.6",
+    "ty>=0.0.61",
+    "PyQt5-stubs>=5.15",
 ]
 
 [tool.setuptools]
