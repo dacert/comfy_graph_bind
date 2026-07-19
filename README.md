@@ -174,3 +174,7 @@ not resolve to a known node/property is silently ignored.
 
 A runnable version of this example lives at
 [`examples/dialog_demo.py`](examples/dialog_demo.py).
+
+Used in the krita_comfyui plugin <https://github.com/dacert/krita-comfyui>
+
+![Select Workflow](media/example.png)
