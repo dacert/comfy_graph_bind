@@ -174,7 +174,3 @@ not resolve to a known node/property is silently ignored.
 
 A runnable version of this example lives at
 [`examples/dialog_demo.py`](examples/dialog_demo.py).
-
-## License
-
-MIT.
