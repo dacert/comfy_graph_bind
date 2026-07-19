@@ -24,7 +24,7 @@ class GraphScene(QGraphicsScene):
         self,
         nodes: Iterable[GraphNodeItem],
         start_node: StartNodeItem,
-        port_filter: PortFilter = PortFilter.LINKED_ONLY,
+        port_filter: PortFilter = PortFilter.ALL_INCLUDE_WIDGETS,
     ) -> None:
         super().__init__()
         self.setBackgroundBrush(QBrush(QColor("#121212")))
@@ -216,15 +216,6 @@ class GraphScene(QGraphicsScene):
                 return link
         return None
 
-    def _find_link_for_target(self, target: PortRef) -> LinkItem | None:
-        for link in self._links.values():
-            if (
-                link.target.node_id == target.node_id
-                and link.target.slot_index == target.slot_index
-            ):
-                return link
-        return None
-
     def _rebuild_node_ports(self) -> None:
         for node_item in self._node_items.values():
             data = self._node_data.get(node_item.node_id)
@@ -252,6 +243,8 @@ class GraphScene(QGraphicsScene):
             node_item._build_ports()
             node_item.update()
 
+    def update_scene_rect(self) -> None:
+        self.setSceneRect(self._compute_scene_rect())
+
     def _compute_scene_rect(self) -> QRectF:
-        rect = self.itemsBoundingRect().adjusted(-200, -200, 200, 200)
-        return QRectF(rect)
+        return self.itemsBoundingRect().adjusted(-200, -200, 200, 200)

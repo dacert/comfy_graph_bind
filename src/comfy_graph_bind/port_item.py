@@ -30,10 +30,6 @@ class PortRef:
     is_widget: bool = False
     is_start: bool = False
 
-    @property
-    def key(self) -> tuple[int | str, int, bool]:
-        return (self.node_id, self.slot_index, self.is_input)
-
 
 def _port_color(is_input: bool, is_start: bool) -> QColor:
     if is_start and not is_input:

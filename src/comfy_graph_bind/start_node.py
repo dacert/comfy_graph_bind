@@ -12,7 +12,9 @@ from dataclasses import dataclass
 from PyQt5.QtCore import QPointF
 from PyQt5.QtWidgets import QGraphicsScene
 
-from .node_item import GraphNodeItem
+from .layout import node_metrics
+from .node_item import GraphNodeItem, build_node_outputs
+from .port_item import PortItem, PortRef
 
 
 @dataclass(frozen=True)
@@ -60,15 +62,9 @@ class StartNodeItem(GraphNodeItem):
         scene = self.scene()
         if isinstance(scene, GraphScene):
             scene.detach_links_for_node(self)
-        old_ports = list(self.output_ports())
-        for p in old_ports:
-            if p.parentItem() is self and scene is not None:
-                scene.removeItem(p)
+        self._port_items.clear()
         self._output_names = [o.name for o in outputs]
         self._inputs = []
-        from .layout import node_metrics
-        from .node_item import build_node_outputs  # local import to avoid cycle
-        from .port_item import PortItem, PortRef
 
         stub = _StubNode("Start", self.title, outputs)
         self._outputs = build_node_outputs(stub)
@@ -94,7 +90,7 @@ class StartNodeItem(GraphNodeItem):
             port.setPos(QPointF(self._metrics.width, self._metrics.port_y(i)))
             self._port_items.append(port)
         self.update()
-        if scene is not None and isinstance(scene, QGraphicsScene):
+        if isinstance(scene, QGraphicsScene):
             scene.update()
 
 
