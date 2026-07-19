@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -22,7 +21,7 @@ from .port_filter import PortFilter
 from .scene import GraphScene
 from .start_node import StartNodeItem, StartOutputConfig
 from .view import GraphView
-from .workflow_parser import WorkflowGraph, WorkflowNode, parse_workflow_dict
+from .workflow_parser import WorkflowGraph, WorkflowNode, _parse_node_id, parse_workflow_dict
 from .workflow_parser import is_link as _is_api_link
 
 
@@ -163,9 +162,11 @@ class GraphEditor:
             for name, value in node.raw_inputs.items():
                 if not _is_api_link(value):
                     continue
-                with contextlib.suppress(ValueError, TypeError):
-                    src_id = int(value[0])
+                src_id = _parse_node_id(str(value[0]))
+                try:
                     src_idx = int(value[1])
+                except (ValueError, TypeError):
+                    continue
                 if src_id not in self._node_items:
                     continue
 
