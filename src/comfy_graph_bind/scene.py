@@ -67,12 +67,11 @@ class GraphScene(QGraphicsScene):
         if data is not None:
             self._node_data[item.node_id] = data
         self.addItem(item)
-        for port in item.port_items:
-            del port
 
-    def node_moved(self, _node: GraphNodeItem) -> None:
+    def node_moved(self, _node: GraphNodeItem, new_scene_pos: QPointF) -> None:
         for link in self._links.values():
-            self._refresh_link(link)
+            if link.source.node_id == _node.node_id or link.target.node_id == _node.node_id:
+                self._refresh_link(link, _node, new_scene_pos)
 
     def detach_links_for_node(self, node: GraphNodeItem) -> None:
         for link in list(self._links.values()):
@@ -113,7 +112,7 @@ class GraphScene(QGraphicsScene):
                 self._links.pop(link.link_id, None)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
-        view = self.views()[0] if self.views() else None
+        view = next(iter(self.views()), None)
         transform = view.transform() if view is not None else QTransform()
         item = self.itemAt(event.scenePos(), transform)
         if isinstance(item, PortItem) and not item.ref.is_input and item.ref.is_start:
@@ -131,7 +130,7 @@ class GraphScene(QGraphicsScene):
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         if self._drag_source is not None and self._temp_link is not None:
-            view = self.views()[0] if self.views() else None
+            view = next(iter(self.views()), None)
             transform = view.transform() if view is not None else QTransform()
             target_item = self.itemAt(event.scenePos(), transform)
             if isinstance(target_item, PortItem) and target_item.ref.is_input:
@@ -160,12 +159,29 @@ class GraphScene(QGraphicsScene):
             self._temp_link = None
         self._drag_source = None
 
-    def _refresh_link(self, link: LinkItem) -> None:
+    def _refresh_link(
+        self,
+        link: LinkItem,
+        moved_node: GraphNodeItem | None = None,
+        moved_node_new_scene_pos: QPointF | None = None,
+    ) -> None:
         src_item = self._find_port_item(link.source)
         dst_item = self._find_port_item(link.target)
         if src_item is None or dst_item is None:
             return
-        link.set_endpoints(src_item.scene_center(), dst_item.scene_center())
+        if moved_node is not None and moved_node_new_scene_pos is not None:
+            if link.source.node_id == moved_node.node_id:
+                src_center = src_item.pos() + moved_node_new_scene_pos
+            else:
+                src_center = src_item.scene_center()
+            if link.target.node_id == moved_node.node_id:
+                dst_center = dst_item.pos() + moved_node_new_scene_pos
+            else:
+                dst_center = dst_item.scene_center()
+        else:
+            src_center = src_item.scene_center()
+            dst_center = dst_item.scene_center()
+        link.set_endpoints(src_center, dst_center)
 
     def _find_port_item(self, ref: PortRef) -> PortItem | None:
         if ref.is_start and not ref.is_input:

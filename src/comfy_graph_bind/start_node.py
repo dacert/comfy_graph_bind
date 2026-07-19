@@ -62,8 +62,8 @@ class StartNodeItem(GraphNodeItem):
             scene.detach_links_for_node(self)
         old_ports = list(self.output_ports())
         for p in old_ports:
-            if p.parentItem() is self:
-                scene.removeItem(p) if scene is not None else None
+            if p.parentItem() is self and scene is not None:
+                scene.removeItem(p)
         self._output_names = [o.name for o in outputs]
         self._inputs = []
         from .layout import node_metrics

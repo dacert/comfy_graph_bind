@@ -16,7 +16,6 @@ class GraphView(QGraphicsView):
 
     def __init__(self, scene) -> None:
         super().__init__(scene)
-        self.setRenderHints(self.renderHints() | self.renderHints())
         from PyQt5.QtGui import QPainter
 
         self.setRenderHint(QPainter.Antialiasing, True)
@@ -95,11 +94,12 @@ class GraphView(QGraphicsView):
     # ------------------------------------------------------------------
     def reset_view(self) -> None:
         """Restore the default zoom (1.0) and recenter the scene."""
-        self.resetTransform()
         from .scene import GraphScene
 
         scene = self.scene()
+        self.resetTransform()
         if isinstance(scene, GraphScene) and scene.start_node() is not None:
             self.centerOn(scene.start_node())
         else:
             self.centerOn(QPointF(0, 0))
+        self.viewport().update()

@@ -15,6 +15,8 @@ from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import QBrush, QColor, QPen
 from PyQt5.QtWidgets import QGraphicsEllipseItem, QStyleOptionGraphicsItem, QWidget
 
+from .layout import PORT_HOVER_RADIUS
+
 
 @dataclass(frozen=True)
 class PortRef:
@@ -91,7 +93,3 @@ class PortItem(QGraphicsEllipseItem):
         painter.setBrush(QBrush(color))
         painter.setPen(QPen(color.darker(160), 1.4))
         painter.drawEllipse(QPointF(0, 0), r, r)
-
-
-# Late import to avoid a cycle between PortItem and layout helpers.
-from .layout import PORT_HOVER_RADIUS  # noqa: E402

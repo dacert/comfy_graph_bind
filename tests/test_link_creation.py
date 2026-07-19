@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from PyQt5.QtCore import Qt
+
 from comfy_graph_bind import EditorConfig, GraphEditor, PortFilter, StartOutputConfig
+
+Qt_LeftButton = Qt.LeftButton
+Qt_NoModifier = Qt.NoModifier
 
 
 def _make_editor(qtbot, sample_graph):
@@ -85,9 +90,3 @@ def test_link_to_widget_input(qtbot, sample_graph):
     link = editor.scene().create_link(prompt.ref, widget_port.ref)
     assert link is not None
     assert link.target.is_widget
-
-
-from PyQt5.QtCore import Qt as _Qt  # noqa: E402
-
-Qt_LeftButton = _Qt.LeftButton
-Qt_NoModifier = _Qt.NoModifier

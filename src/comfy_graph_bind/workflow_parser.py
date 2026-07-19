@@ -33,7 +33,7 @@ class WorkflowGraph:
 
 
 def parse_workflow_json(path: str | pathlib.Path) -> WorkflowGraph:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     return _parse_workflow_dict(data)
 

@@ -115,8 +115,8 @@ class GraphEditor:
     def reset_view(self) -> None:
         for item in self._scene.node_items():
             item.reset_position()
-        self._view.reset_view()
         self._scene.setSceneRect(self._scene._compute_scene_rect())
+        self._view.reset_view()
 
     def get_result(self) -> dict:
         inputs: dict[str, dict[str, str]] = {}
