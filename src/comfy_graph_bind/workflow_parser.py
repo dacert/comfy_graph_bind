@@ -33,7 +33,7 @@ class WorkflowGraph:
 
 
 def parse_workflow_json(path: str | pathlib.Path) -> WorkflowGraph:
-    with open(path) as f:
+    with open(path, encoding="utf-8") as f:
         data = json.load(f)
     return _parse_workflow_dict(data)
 
@@ -43,6 +43,9 @@ def parse_workflow_dict(data: dict) -> WorkflowGraph:
 
 
 def _parse_workflow_dict(data: dict) -> WorkflowGraph:
+    if not isinstance(data, dict):
+        raise TypeError(f"Expected a dict, got {type(data).__name__}")
+
     raw_inputs_map: dict[int | str, dict[str, Any]] = {}
 
     for node_id_str, node_data in data.items():
@@ -52,7 +55,7 @@ def _parse_workflow_dict(data: dict) -> WorkflowGraph:
     output_refs: dict[int | str, set[int]] = defaultdict(set)
     for _node_id, node_inputs in raw_inputs_map.items():
         for value in node_inputs.values():
-            if _is_link(value):
+            if is_link(value):
                 src_id, src_idx = _parse_link(value)
                 if src_id in raw_inputs_map:
                     output_refs[src_id].add(src_idx)
@@ -67,7 +70,7 @@ def _parse_workflow_dict(data: dict) -> WorkflowGraph:
 
         input_slots: list[Slot] = []
         for name, value in node_inputs.items():
-            if _is_link(value):
+            if is_link(value):
                 slot = Slot(name=name, type="*", link=1, widget=None)
             else:
                 slot = Slot(name=name, type=type(value).__name__, link=None, widget=value)
@@ -106,8 +109,13 @@ def _parse_node_id(s: str) -> int | str:
         return s
 
 
-def _is_link(value: Any) -> bool:
-    return isinstance(value, list) and len(value) == 2
+def is_link(value: Any) -> bool:
+    return (
+        isinstance(value, list)
+        and len(value) == 2
+        and isinstance(value[0], (int, str))
+        and isinstance(value[1], (int, str))
+    )
 
 
 def _parse_link(value: list) -> tuple[int | str, int]:
@@ -130,7 +138,7 @@ def _auto_layout(
         if nid not in node_ids:
             continue
         for value in n_inputs.values():
-            if _is_link(value):
+            if is_link(value):
                 src_id, _ = _parse_link(value)
                 if src_id in node_ids:
                     deps[nid].add(src_id)

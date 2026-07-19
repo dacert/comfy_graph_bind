@@ -22,8 +22,8 @@ from .port_filter import PortFilter
 from .scene import GraphScene
 from .start_node import StartNodeItem, StartOutputConfig
 from .view import GraphView
-from .workflow_parser import WorkflowGraph, WorkflowNode
-from .workflow_parser import _is_link as _is_api_link
+from .workflow_parser import WorkflowGraph, WorkflowNode, parse_workflow_dict
+from .workflow_parser import is_link as _is_api_link
 
 
 @dataclass
@@ -46,7 +46,6 @@ class GraphEditor:
         self._graph = graph
         self._config = config
         self._app: QApplication | None = None
-        self._owns_app = False
         self._ensure_qapp()
         self._start_node = StartNodeItem(config.start_outputs, title=config.start_node_title)
         self._scene = GraphScene([], self._start_node, port_filter=config.port_filter)
@@ -60,8 +59,6 @@ class GraphEditor:
         raw_api: dict,
         config: EditorConfig,
     ) -> GraphEditor:
-        from .workflow_parser import parse_workflow_dict
-
         graph = parse_workflow_dict(raw_api)
         return cls(graph, config)
 
@@ -83,8 +80,8 @@ class GraphEditor:
     def set_start_node_title(self, title: str) -> None:
         self._config.start_node_title = title
         self._start_node.title = title
-        self._start_node.rebuild_outputs(self._config.start_outputs)
-        self._scene.setSceneRect(self._scene._compute_scene_rect())
+        self._start_node.update()
+        self._scene.update_scene_rect()
 
     def start_node_title(self) -> str:
         return self._config.start_node_title
@@ -92,10 +89,11 @@ class GraphEditor:
     def set_start_outputs(self, outputs: Sequence[StartOutputConfig]) -> None:
         self._config.start_outputs = list(outputs)
         self._start_node.rebuild_outputs(outputs)
-        self._scene.setSceneRect(self._scene._compute_scene_rect())
+        self._scene.update_scene_rect()
 
-    def add_output(self, name: str, type: str = "*") -> None:
-        outputs = list(self._config.start_outputs) + [StartOutputConfig(name=name, type=type)]
+    def add_output(self, name: str, output_type: str = "*") -> None:
+        new_output = StartOutputConfig(name=name, type=output_type)
+        outputs = list(self._config.start_outputs) + [new_output]
         self.set_start_outputs(outputs)
 
     def remove_output(self, name: str) -> None:
@@ -115,8 +113,8 @@ class GraphEditor:
     def reset_view(self) -> None:
         for item in self._scene.node_items():
             item.reset_position()
+        self._scene.update_scene_rect()
         self._view.reset_view()
-        self._scene.setSceneRect(self._scene._compute_scene_rect())
 
     def get_result(self) -> dict:
         inputs: dict[str, dict[str, str]] = {}
@@ -142,7 +140,7 @@ class GraphEditor:
             self._node_items[node.id] = item
             self._scene.add_node_item(item, data=node)
         self._create_existing_links(graph)
-        self._scene.setSceneRect(self._scene._compute_scene_rect())
+        self._scene.update_scene_rect()
 
     def _make_node_item(self, node: WorkflowNode, port_filter: PortFilter) -> GraphNodeItem:
         inputs = build_node_inputs(node, port_filter)
@@ -165,10 +163,9 @@ class GraphEditor:
             for name, value in node.raw_inputs.items():
                 if not _is_api_link(value):
                     continue
-                src_id = value[0]
-                src_idx = int(value[1])
                 with contextlib.suppress(ValueError, TypeError):
-                    src_id = int(src_id)
+                    src_id = int(value[0])
+                    src_idx = int(value[1])
                 if src_id not in self._node_items:
                     continue
 
@@ -194,11 +191,9 @@ class GraphEditor:
     def _ensure_qapp(self) -> None:
         app = QApplication.instance()
         if app is None:
-            self._app = QApplication([])
-            self._owns_app = True
-        else:
-            assert isinstance(app, QApplication)
-            self._app = app
+            app = QApplication([])
+        assert isinstance(app, QApplication)
+        self._app = app
 
 
 class GraphEditorDialog(QDialog):
@@ -272,8 +267,6 @@ class GraphEditorDialog(QDialog):
         initial_result: dict | None = None,
         parent: QWidget | None = None,
     ) -> GraphEditorDialog:
-        from .workflow_parser import parse_workflow_dict
-
         graph = parse_workflow_dict(raw_api)
         return cls(graph, config, initial_result=initial_result, parent=parent)
 

@@ -1,9 +1,15 @@
 # Commands used in this repository
 
+## Environment
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
 ## Install (editable + dev deps)
 ```bash
-pip install -e .
 pip install -e ".[dev]"
+pip install ty
 ```
 
 ## Lint / format
@@ -14,7 +20,7 @@ ruff format .
 
 ## Type check
 ```bash
-PYTHONPATH=$(python3 -c "import site; print(site.getusersitepackages())") ty check src tests
+QT_QPA_PLATFORM=offscreen python -m ty check src tests
 ```
 
 ## Tests

@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+from PyQt5.QtCore import Qt
+
 from comfy_graph_bind import EditorConfig, GraphEditor, PortFilter, StartOutputConfig
+
+Qt_LeftButton = Qt.LeftButton
+Qt_NoModifier = Qt.NoModifier
 
 
 def _make_editor(qtbot, sample_graph):
@@ -30,16 +35,17 @@ def test_create_link_via_scene_api(qtbot, sample_graph):
 
 def test_start_output_replaces_previous_link(qtbot, sample_graph):
     editor = _make_editor(qtbot, sample_graph)
+    initial_count = len(editor.scene().links())
     prompt = editor.start_node().output_port(0)
     target_node = editor.scene().get_node_item(1)
     port_a = target_node.input_port(1)
     port_b = target_node.input_port(2)
     link_a = editor.scene().create_link(prompt.ref, port_a.ref)
     assert link_a is not None
-    assert len(editor.scene().links()) == 4
+    assert len(editor.scene().links()) == initial_count + 1
     link_b = editor.scene().create_link(prompt.ref, port_b.ref)
     assert link_b is not None
-    assert len(editor.scene().links()) == 4
+    assert len(editor.scene().links()) == initial_count + 1
     assert editor.get_result()["inputs"]["prompt"]["property"] == "negative"
 
 
@@ -62,15 +68,17 @@ def test_drag_from_start_output_creates_link(qtbot, sample_graph):
 
 def test_different_start_output_replaces_on_same_target(qtbot, sample_graph):
     editor = _make_editor(qtbot, sample_graph)
+    initial_count = len(editor.scene().links())
     output_a = editor.start_node().output_port(0)
     output_b = editor.start_node().output_port(1)
     target_node = editor.scene().get_node_item(1)
     target_port = target_node.input_port(1)
     link_a = editor.scene().create_link(output_a.ref, target_port.ref)
     assert link_a is not None
+    assert len(editor.scene().links()) == initial_count + 1
     link_b = editor.scene().create_link(output_b.ref, target_port.ref)
     assert link_b is not None
-    assert len(editor.scene().links()) == 4
+    assert len(editor.scene().links()) == initial_count + 1
     result = editor.get_result()
     assert "prompt" not in result["inputs"]
     assert "seed" in result["inputs"]
@@ -85,9 +93,3 @@ def test_link_to_widget_input(qtbot, sample_graph):
     link = editor.scene().create_link(prompt.ref, widget_port.ref)
     assert link is not None
     assert link.target.is_widget
-
-
-from PyQt5.QtCore import Qt as _Qt  # noqa: E402
-
-Qt_LeftButton = _Qt.LeftButton
-Qt_NoModifier = _Qt.NoModifier

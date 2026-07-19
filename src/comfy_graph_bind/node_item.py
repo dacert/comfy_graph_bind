@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
 from PyQt5.QtCore import QPointF, QRectF, Qt
 from PyQt5.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt5.QtWidgets import (
@@ -113,7 +111,7 @@ class GraphNodeItem(QGraphicsItem):
 
             scene = self.scene()
             if isinstance(scene, GraphScene):
-                scene.node_moved(self)
+                scene.node_moved(self, QPointF(value))
         return super().itemChange(change, value)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:  # noqa: N802 - Qt API
@@ -245,6 +243,3 @@ def build_node_outputs(node) -> list[tuple[int, str, str, bool]]:
             continue
         out.append((i, s.name or "", str(s.type) if s.type is not None else "*", False))
     return out
-
-
-CallableType = Callable[[QPointF, QPointF], None]

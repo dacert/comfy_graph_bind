@@ -41,7 +41,7 @@ def _max_label_width(labels: Sequence[str] | None) -> float:
     try:
         fm = QFontMetrics(_label_font())
         return float(max(fm.horizontalAdvance(s) for s in labels))
-    except Exception:
+    except (RuntimeError, ValueError):
         return max(len(s) * LABEL_CHAR_PX for s in labels)
 
 
