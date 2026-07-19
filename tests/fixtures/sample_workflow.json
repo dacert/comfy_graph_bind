@@ -1,0 +1,33 @@
+{
+  "1": {
+    "inputs": {
+      "model": ["2", 0],
+      "positive": ["3", 0],
+      "negative": ["4", 0],
+      "seed": 42
+    },
+    "class_type": "KSampler",
+    "_meta": { "title": "KSampler" }
+  },
+  "2": {
+    "inputs": {
+      "ckpt_name": "sd_xl_base_1.0.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": { "title": "Load checkpoint" }
+  },
+  "3": {
+    "inputs": {
+      "text": "a cat"
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "CLIP positive" }
+  },
+  "4": {
+    "inputs": {
+      "text": "bad"
+    },
+    "class_type": "CLIPTextEncode",
+    "_meta": { "title": "CLIP negative" }
+  }
+}

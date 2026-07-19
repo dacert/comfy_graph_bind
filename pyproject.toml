@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "comfy-graph-bind"
+version = "0.1.0"
+description = "Visual input mapper for ComfyUI API-format workflows. Provides a Qt-based editor UI to wire a configurable Start node to workflow inputs, defining how an application communicates with ComfyUI workflows. Supports only the ComfyUI LiteGraph API format. Unrelated to litegraph_py."
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "MIT" }
+dependencies = [
+    "PyQt5>=5.15",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pytest-qt>=4",
+    "pytest-mock>=3",
+    "ruff>=0.6",
+]
+
+[tool.setuptools]
+packages = ["comfy_graph_bind"]
+package-dir = { "" = "src" }
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+preview = true
+
+[tool.ruff.lint]
+ignore = ["E741", "BLE001"]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ty.src]
+include = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyqt5"
