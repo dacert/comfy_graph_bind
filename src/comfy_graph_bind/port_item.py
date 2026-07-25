@@ -29,11 +29,16 @@ class PortRef:
     is_input: bool
     is_widget: bool = False
     is_start: bool = False
+    required: bool = False
 
 
-def _port_color(is_input: bool, is_start: bool) -> QColor:
+_START_OUTPUT_COLOR = QColor("#3fb950")
+_START_OUTPUT_ERROR_COLOR = QColor("#d63a3a")
+
+
+def _port_color(is_input: bool, is_start: bool, has_error: bool = False) -> QColor:
     if is_start and not is_input:
-        return QColor("#3fb950")
+        return _START_OUTPUT_ERROR_COLOR if has_error else _START_OUTPUT_COLOR
     return QColor("#4a9eff") if not is_input else QColor("#ff9a4a")
 
 
@@ -49,7 +54,8 @@ class PortItem(QGraphicsEllipseItem):
         self._ref = ref
         self._radius = radius
         self._hovered = False
-        color = _port_color(ref.is_input, ref.is_start)
+        self._has_error = False
+        color = _port_color(ref.is_input, ref.is_start, self._has_error)
         self.setBrush(QBrush(color))
         self.setPen(QPen(color.darker(140), 1.2))
         self.setAcceptHoverEvents(True)
@@ -61,6 +67,16 @@ class PortItem(QGraphicsEllipseItem):
     @property
     def ref(self) -> PortRef:
         return self._ref
+
+    def set_error(self, has_error: bool) -> None:
+        """Mark or clear the port's error state and repaint it."""
+        if has_error == self._has_error:
+            return
+        self._has_error = has_error
+        color = _port_color(self._ref.is_input, self._ref.is_start, self._has_error)
+        self.setBrush(QBrush(color))
+        self.setPen(QPen(color.darker(160), 1.4))
+        self.update()
 
     def scene_center(self) -> QPointF:
         return self.scenePos()
@@ -84,7 +100,7 @@ class PortItem(QGraphicsEllipseItem):
     ) -> None:  # type: ignore[override]
         del option, widget
         painter.setRenderHint(painter.Antialiasing, True)
-        color = _port_color(self._ref.is_input, self._ref.is_start)
+        color = _port_color(self._ref.is_input, self._ref.is_start, self._has_error)
         r = PORT_HOVER_RADIUS if self._hovered else self._radius
         painter.setBrush(QBrush(color))
         painter.setPen(QPen(color.darker(160), 1.4))
