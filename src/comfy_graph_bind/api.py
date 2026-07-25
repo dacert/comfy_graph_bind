@@ -11,6 +11,7 @@ from PyQt5.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
+    QMessageBox,
     QToolBar,
     QVBoxLayout,
     QWidget,
@@ -133,6 +134,18 @@ class GraphEditor:
     def clear_user_links(self) -> None:
         self._scene.clear_user_links()
 
+    def unwired_required_start_outputs(self) -> list:
+        """Return the start-node output ports that are required but unwired."""
+        return self._scene.unwired_required_start_outputs()
+
+    def required_start_outputs_with_bad_links(self) -> list:
+        """Return required start outputs that are unwired or wired to a missing target."""
+        return self._scene.required_start_outputs_with_bad_links()
+
+    def apply_start_output_errors(self) -> list:
+        """Paint required ports with bad links red; clear the rest. Returns errored ports."""
+        return self._scene.apply_start_output_errors()
+
     def _build_nodes(self, graph: WorkflowGraph) -> None:
         for node in graph.nodes:
             item = self._make_node_item(node, port_filter=self._config.port_filter)
@@ -251,7 +264,7 @@ class GraphEditorDialog(QDialog):
         layout.addWidget(self._editor.view())
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
-        buttons.accepted.connect(self.accept)
+        buttons.accepted.connect(self._on_ok)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
         spacing = layout.spacing()
@@ -259,6 +272,7 @@ class GraphEditorDialog(QDialog):
 
         if initial_result is not None:
             self._apply_initial_result(initial_result)
+            self._editor.apply_start_output_errors()
 
     @classmethod
     def from_api_workflow(
@@ -280,6 +294,21 @@ class GraphEditorDialog(QDialog):
         if self.result() != QDialog.Accepted:
             return None
         return self._editor.get_result()
+
+    def _on_ok(self) -> None:
+        self._editor.apply_start_output_errors()
+        errored = self._editor.required_start_outputs_with_bad_links()
+        if errored:
+            names = ", ".join(sorted(p.ref.name for p in errored))
+            QMessageBox.warning(
+                self,
+                "Missing required inputs",
+                "The following required start-node outputs are not wired to a valid target:\n\n"
+                f"  {names}\n\n"
+                "Connect them to a target before accepting.",
+            )
+            return
+        self.accept()
 
     def _apply_initial_result(self, initial: dict) -> None:
         if not isinstance(initial, dict):

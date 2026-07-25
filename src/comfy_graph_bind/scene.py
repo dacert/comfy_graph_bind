@@ -98,18 +98,69 @@ class GraphScene(QGraphicsScene):
         self._links[link_id] = link
         self.addItem(link)
         self._refresh_link(link)
+        if source.is_start:
+            self._refresh_required_errors()
         return link
 
     def remove_link(self, link_id: int) -> None:
         link = self._links.pop(link_id, None)
-        if link is not None:
-            self.removeItem(link)
+        if link is None:
+            return
+        was_start = link.source.is_start
+        self.removeItem(link)
+        if was_start:
+            self._refresh_required_errors()
 
     def clear_user_links(self) -> None:
+        had_start = any(link.source.is_start for link in self._links.values())
         for link in list(self._links.values()):
             if link.source.is_start:
                 self.removeItem(link)
                 self._links.pop(link.link_id, None)
+        if had_start:
+            self._refresh_required_errors()
+
+    def required_start_outputs_with_bad_links(self) -> list[PortItem]:
+        """Required start outputs that are unwired or wired to a missing target."""
+        required_names = self._start_node.required_output_names
+        if not required_names:
+            return []
+        bad: list[PortItem] = []
+        for port in self._start_node.output_ports():
+            if port.ref.name not in required_names:
+                continue
+            link = self._find_link_for_start_output(port.ref)
+            if link is None or not self._target_input_resolves(link):
+                bad.append(port)
+        return bad
+
+    def unwired_required_start_outputs(self) -> list[PortItem]:
+        """Return required start outputs that have no outgoing link at all."""
+        return [
+            p
+            for p in self.required_start_outputs_with_bad_links()
+            if self._find_link_for_start_output(p.ref) is None
+        ]
+
+    def apply_start_output_errors(self) -> list[PortItem]:
+        """Paint all required start outputs with bad links red; clear the rest."""
+        bad = self.required_start_outputs_with_bad_links()
+        bad_set = {id(p) for p in bad}
+        for port in self._start_node.output_ports():
+            port.set_error(id(port) in bad_set)
+        return bad
+
+    def _target_input_resolves(self, link: LinkItem) -> bool:
+        node = self._node_items.get(link.target.node_id)
+        if node is None:
+            return False
+        return any(p.ref.name == link.target.name for p in node.input_ports())
+
+    def _refresh_required_errors(self) -> None:
+        bad = self.required_start_outputs_with_bad_links()
+        bad_set = {id(p) for p in bad}
+        for port in self._start_node.output_ports():
+            port.set_error(id(port) in bad_set)
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         view = next(iter(self.views()), None)
@@ -133,14 +184,19 @@ class GraphScene(QGraphicsScene):
             view = next(iter(self.views()), None)
             transform = view.transform() if view is not None else QTransform()
             target_item = self.itemAt(event.scenePos(), transform)
+            touched_start = False
             if isinstance(target_item, PortItem) and target_item.ref.is_input:
                 self.create_link(self._drag_source.ref, target_item.ref)
+                touched_start = True
             elif self._drag_source.ref.is_start:
                 existing = self._find_link_for_start_output(self._drag_source.ref)
                 if existing is not None:
                     self.removeItem(existing)
                     self._links.pop(existing.link_id, None)
+                    touched_start = True
             self._end_link_drag()
+            if touched_start:
+                self._refresh_required_errors()
             event.accept()
             return
         super().mouseReleaseEvent(event)

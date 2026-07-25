@@ -58,9 +58,9 @@ class DialogHostWindow(QMainWindow):
             workflow_name=self._workflow_path.rsplit("/", 1)[-1],
             start_node_title="Krita",
             start_outputs=[
-                StartOutputConfig("prompt", "STRING"),
+                StartOutputConfig("prompt", "STRING", required=True),
                 StartOutputConfig("negative", "STRING"),
-                StartOutputConfig("seed", "INT"),
+                StartOutputConfig("seed", "INT", required=True),
                 StartOutputConfig("image", "IMAGE"),
             ],
         )
